@@ -18,7 +18,11 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        [TvRoutedSensor(coordinator, "tv_routed"), TvReachableSensor(coordinator, "tv_reachable")]
+        [
+            TvRoutedSensor(coordinator, "tv_routed"),
+            TvReachableSensor(coordinator, "tv_reachable"),
+            TvAuthProblemSensor(coordinator, "tv_auth_failed"),
+        ]
     )
 
 
@@ -35,3 +39,13 @@ class TvReachableSensor(GatewayEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         reachable = (self.coordinator.data.get("tv") or {}).get("reachable")
         return None if reachable is None else bool(reachable)
+
+
+class TvAuthProblemSensor(GatewayEntity, BinarySensorEntity):
+    """On when the TV rejects the gateway's key: re-run "TV access" in Configure."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    @property
+    def is_on(self) -> bool:
+        return bool((self.coordinator.data.get("tv") or {}).get("auth_failed"))

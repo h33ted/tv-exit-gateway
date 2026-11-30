@@ -7,7 +7,7 @@ import pytest
 from gatewayd.probe import Egress, ProbeError
 from gatewayd.state import StateStore
 from gatewayd.tailscale import Peer, Status
-from gatewayd.tv import TvError, TvRoute
+from gatewayd.tv import TvAuthError, TvError, TvRoute
 
 
 def peer(node_id: str, online: bool = True, exit_opt: bool = True, active: bool = False) -> Peer:
@@ -44,13 +44,22 @@ class FakeTailscale:
 @dataclass
 class FakeTv:
     reachable: bool = True
+    key_installed: bool = True
+    password: str = "secret"
     applied: list[tuple[str, str | None]] = field(default_factory=list)
 
     async def apply(self, target_gateway: str, dns_server: str | None) -> TvRoute:
         if not self.reachable:
             raise TvError("connection refused")
+        if not self.key_installed:
+            raise TvAuthError("the TV rejected the gateway's SSH key")
         self.applied.append((target_gateway, dns_server))
         return TvRoute(previous_gateway=None, device="wlan0")
+
+    async def install_key(self, password: str, public_key: str) -> None:
+        if password != self.password:
+            raise TvAuthError("the TV rejected that password")
+        self.key_installed = True
 
 
 @dataclass

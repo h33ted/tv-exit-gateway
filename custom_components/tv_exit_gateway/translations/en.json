@@ -15,12 +15,21 @@
         "data": {
           "exit_nodes": "Exit nodes"
         }
+      },
+      "tv_access": {
+        "title": "TV access",
+        "description": "The add-on controls the TV over SSH with its own key:\n\n`{public_key}`\n\nEnter the TV's root password to install that key automatically. The password is used once and not stored. Leave it empty if you already added the key by hand.",
+        "data": {
+          "password": "TV root password"
+        }
       }
     },
     "error": {
       "cannot_connect": "Cannot reach the add-on. Is it running and is the port right?",
       "no_exit_nodes": "The add-on sees no exit nodes yet. Log the gateway into your tailnet (see the add-on log), then try again.",
       "select_one": "Select at least one exit node.",
+      "invalid_auth": "The TV rejected that password.",
+      "tv_unreachable": "The add-on could not reach the TV over SSH. Check tv_host in the add-on options and that SSH is enabled on the TV.",
       "unknown": "Unexpected error"
     },
     "abort": {
@@ -30,14 +39,31 @@
   "options": {
     "step": {
       "init": {
+        "title": "TV Exit Gateway",
+        "menu_options": {
+          "nodes": "Exit nodes",
+          "tv_access": "Re-authorise on the TV"
+        }
+      },
+      "nodes": {
         "title": "Exit nodes",
         "data": {
           "exit_nodes": "Exit nodes"
         }
+      },
+      "tv_access": {
+        "title": "TV access",
+        "description": "Installs the add-on's SSH key on the TV again, for example after a TV reset:\n\n`{public_key}`\n\nThe password is used once and not stored.",
+        "data": {
+          "password": "TV root password"
+        }
       }
     },
     "error": {
-      "select_one": "Select at least one exit node."
+      "select_one": "Select at least one exit node.",
+      "invalid_auth": "The TV rejected that password.",
+      "cannot_connect": "Cannot reach the add-on.",
+      "tv_unreachable": "The add-on could not reach the TV over SSH."
     },
     "abort": {
       "cannot_connect": "Cannot reach the add-on."
@@ -69,7 +95,8 @@
     },
     "binary_sensor": {
       "tv_routed": { "name": "TV routed via gateway" },
-      "tv_reachable": { "name": "TV reachable" }
+      "tv_reachable": { "name": "TV reachable" },
+      "tv_auth_failed": { "name": "TV access problem" }
     }
   }
 }

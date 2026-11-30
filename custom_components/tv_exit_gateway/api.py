@@ -19,6 +19,10 @@ class GatewayApiError(GatewayError):
     """The add-on rejected the request."""
 
 
+class GatewayAuthError(GatewayApiError):
+    """The TV rejected the password."""
+
+
 class GatewayClient:
     def __init__(self, session: aiohttp.ClientSession, host: str, port: int) -> None:
         self._session = session
@@ -39,7 +43,8 @@ class GatewayClient:
             raise GatewayConnectionError(str(err) or type(err).__name__) from err
         if resp.status >= 400:
             message = data.get("error") if isinstance(data, dict) else None
-            raise GatewayApiError(message or f"HTTP {resp.status}")
+            error = GatewayAuthError if resp.status == 401 else GatewayApiError
+            raise error(message or f"HTTP {resp.status}")
         if not isinstance(data, dict):
             raise GatewayApiError("unexpected response")
         return data
@@ -59,3 +64,10 @@ class GatewayClient:
 
     async def set_candidates(self, node_ids: list[str]) -> None:
         await self._request("PUT", "/candidates", {"candidates": node_ids})
+
+    async def ssh_public_key(self) -> str:
+        data = await self._request("GET", "/ssh-public-key")
+        return str(data.get("public_key") or "")
+
+    async def install_tv_key(self, password: str) -> None:
+        await self._request("POST", "/tv/install-key", {"password": password})

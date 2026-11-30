@@ -1,6 +1,6 @@
 import pytest
 
-from gatewayd.tv import CHAIN, TvError, build_script, parse_result
+from gatewayd.tv import CHAIN, TvError, build_script, install_key_script, parse_result
 
 
 def test_script_via_gateway_redirects_dns() -> None:
@@ -31,3 +31,14 @@ def test_parse_result() -> None:
     assert parse_result("OK - wlan0").previous_gateway is None
     with pytest.raises(TvError):
         parse_result("permission denied")
+
+
+def test_install_key_script_is_idempotent_and_quoted() -> None:
+    key = "ssh-ed25519 AAAAC3Nz tv-exit-gateway"
+    script = install_key_script(key)
+    assert f"grep -qxF '{key}'" in script
+    assert 'chmod 600 "$F"' in script
+    with pytest.raises(ValueError):
+        install_key_script("ssh-ed25519 AAAA\nrm -rf /")
+    with pytest.raises(ValueError):
+        install_key_script("not a key")

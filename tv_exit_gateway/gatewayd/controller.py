@@ -20,7 +20,7 @@ from .policy import AUTO, choose_exit_node
 from .probe import Egress, ProbeError
 from .state import DesiredState, StateStore
 from .tailscale import Peer, Status
-from .tv import TvError, TvRoute
+from .tv import TvAuthError, TvError, TvRoute
 
 _LOG = logging.getLogger(__name__)
 
@@ -45,12 +45,14 @@ class TailscaleApi(Protocol):
 
 class TvApi(Protocol):
     async def apply(self, target_gateway: str, dns_server: str | None) -> TvRoute: ...
+    async def install_key(self, password: str, public_key: str) -> None: ...
 
 
 @dataclass
 class TvSnapshot:
     reachable: bool | None = None
     routed: bool = False
+    auth_failed: bool = False
     error: str | None = None
 
 
@@ -122,6 +124,10 @@ class Controller:
             self.desired.mode = AUTO
         self._commit()
 
+    async def install_tv_key(self, password: str, public_key: str) -> None:
+        await self._tv.install_key(password, public_key)
+        self._wake.set()
+
     # ---- loop ------------------------------------------------------------------
 
     async def run(self, interval: float) -> None:
@@ -151,10 +157,16 @@ class Controller:
             await self._tv.apply(target, dns)
         except TvError as err:
             # A TV that is switched off is normal; it is re-steered when it returns.
+            if str(err) != tv.error:
+                _LOG.warning("Cannot steer the TV: %s", err)
             tv.reachable, tv.error = False, str(err)
+            tv.auth_failed = isinstance(err, TvAuthError)
             tv.routed = False
             return
+        if tv.error is not None:
+            _LOG.info("TV reachable again")
         tv.reachable, tv.error, tv.routed = True, None, via_gateway
+        tv.auth_failed = False
 
     async def _go_direct(self, state: GatewayState, message: str | None) -> None:
         self.snapshot.active_node = None
@@ -282,6 +294,7 @@ class Controller:
             "tv": {
                 "reachable": snap.tv.reachable,
                 "routed": snap.tv.routed,
+                "auth_failed": snap.tv.auth_failed,
                 "error": snap.tv.error,
             },
             "updated_at": snap.updated_at,

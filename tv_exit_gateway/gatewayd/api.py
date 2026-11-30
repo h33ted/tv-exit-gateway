@@ -12,6 +12,7 @@ from aiohttp import web
 
 from . import __version__
 from .controller import Controller, InvalidRequest
+from .tv import TvAuthError, TvError
 
 CONTROLLER: web.AppKey[Controller] = web.AppKey("controller", Controller)
 PUBLIC_KEY: web.AppKey[str] = web.AppKey("public_key", str)
@@ -72,6 +73,19 @@ async def get_public_key(request: web.Request) -> web.Response:
     return web.json_response({"public_key": request.app[PUBLIC_KEY]})
 
 
+async def post_install_key(request: web.Request) -> web.Response:
+    password = (await _body(request)).get("password")
+    if not isinstance(password, str) or not password:
+        return _error(400, "'password' is required")
+    try:
+        await request.app[CONTROLLER].install_tv_key(password, request.app[PUBLIC_KEY])
+    except TvAuthError as err:
+        return _error(401, str(err))
+    except TvError as err:
+        return _error(502, str(err))
+    return web.json_response({"ok": True})
+
+
 def create_app(controller: Controller, public_key: str) -> web.Application:
     app = web.Application()
     app[CONTROLLER] = controller
@@ -83,4 +97,5 @@ def create_app(controller: Controller, public_key: str) -> web.Application:
     app.router.add_put("/api/selection", put_selection)
     app.router.add_put("/api/candidates", put_candidates)
     app.router.add_get("/api/ssh-public-key", get_public_key)
+    app.router.add_post("/api/tv/install-key", post_install_key)
     return app

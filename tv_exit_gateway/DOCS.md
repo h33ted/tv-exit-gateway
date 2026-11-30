@@ -19,12 +19,12 @@
 
 ## First start
 
-1. Check the log for the **SSH public key** and add it to the TV:
-   ```sh
-   ssh root@<tv> 'mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys' <<< 'ssh-ed25519 AAAA… tv-exit-gateway'
-   ```
-   The TV's host key is pinned on first contact (`/data/ssh/known_hosts`).
-   Delete that file if the TV is reset.
+1. **TV access:** easiest is the integration's *TV access* step: enter the TV's
+   root password once and the add-on installs its own key (the password is not
+   stored). To do it by hand instead, copy the complete `ssh-ed25519 …` line
+   printed in the add-on log into `/home/root/.ssh/authorized_keys` on the TV.
+   The TV's host key is pinned on first contact (`/data/ssh/known_hosts`);
+   delete that file if the TV is reset.
 2. Open the **login URL** from the log to add the gateway to your tailnet.
 3. Add the integration and choose exit nodes.
 

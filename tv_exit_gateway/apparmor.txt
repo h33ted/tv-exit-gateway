@@ -1,0 +1,54 @@
+#include <tunables/global>
+
+# Confinement for the TV Exit Gateway add-on. It may manage networking in its own
+# namespace and run its helpers, but not load modules, touch raw devices other than
+# the tun device, or change kernel-wide settings.
+profile tv_exit_gateway flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Networking: netns + macvlan, NAT/MSS rules, tailscaled, dnsmasq on :53, SSH.
+  capability net_admin,
+  capability net_raw,
+  capability net_bind_service,
+  # `ip netns add/exec` (setns, bind mounts) and the private /proc mount.
+  capability sys_admin,
+  # Ordinary process housekeeping for the supervisor and its children.
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability setgid,
+  capability setuid,
+  capability sys_resource,
+
+  network,
+  unix,
+  signal (send, receive) peer=tv_exit_gateway,
+
+  # Namespace plumbing done by iproute2.
+  mount,
+  remount,
+  umount,
+
+  # Files inside the container; executables run under this same profile.
+  file,
+  /** ix,
+
+  # The tun device for tailscaled; nothing else from /dev beyond the basics.
+  /dev/net/tun rw,
+  deny /dev/sd* rwklx,
+  deny /dev/mem rwklx,
+  deny /dev/kmem rwklx,
+
+  # Never change global kernel state from here.
+  deny /proc/sys/kernel/** w,
+  deny /proc/sysrq-trigger rwklx,
+  deny /sys/firmware/** rwklx,
+  deny /sys/kernel/security/** rwklx,
+  deny capability sys_module,
+  deny capability sys_rawio,
+  deny capability sys_boot,
+  deny capability sys_time,
+}

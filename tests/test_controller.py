@@ -175,3 +175,15 @@ async def test_status_dict_shape(store: StateStore) -> None:
     assert data["candidates"][1]["online"] is False
     assert data["egress"]["country"] == "XX"
     assert {n["id"] for n in ctrl.exit_nodes()} == {"a", "b"}
+
+
+async def test_auth_failure_flagged_then_key_install_recovers(store: StateStore) -> None:
+    ctrl, _, tv, _, _ = make(store)
+    tv.key_installed = False
+    await enable(ctrl, ["a"])
+    await ctrl.reconcile()
+    assert ctrl.status_dict()["tv"]["auth_failed"] is True
+    await ctrl.install_tv_key("secret", "ssh-ed25519 AAAA test")
+    await ctrl.reconcile()
+    assert ctrl.status_dict()["tv"]["auth_failed"] is False
+    assert ctrl.snapshot.tv.routed
