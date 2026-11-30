@@ -1,0 +1,53 @@
+name: TV Exit Gateway
+version: "0.1.0"
+slug: tv_exit_gateway
+description: >-
+  Route a TV through selected Tailscale exit nodes via a dedicated LAN gateway,
+  without needing policy routing on the TV itself.
+url: https://github.com/h33ted/tv-exit-gateway
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: services
+boot: auto
+host_network: true
+apparmor: false
+privileged:
+  - NET_ADMIN
+  - SYS_ADMIN
+devices:
+  - /dev/net/tun
+options:
+  gateway_ip: ""
+  tv_host: ""
+  tv_ssh_user: root
+  tv_ssh_port: 22
+  parent_interface: ""
+  lan_gateway: ""
+  tailscale_hostname: tv-exit-gateway
+  tailscale_auth_key: ""
+  dns_upstreams:
+    - 1.1.1.1
+    - 9.9.9.9
+  api_bind: 127.0.0.1
+  api_port: 8765
+  reconcile_interval: 15
+  probe_interval: 60
+  log_level: info
+schema:
+  gateway_ip: str
+  tv_host: str
+  tv_ssh_user: str
+  tv_ssh_port: port
+  parent_interface: str?
+  lan_gateway: str?
+  tailscale_hostname: str
+  tailscale_auth_key: password?
+  dns_upstreams:
+    - str
+  api_bind: str
+  api_port: port
+  reconcile_interval: int(5,300)
+  probe_interval: int(15,3600)
+  log_level: list(debug|info|warning|error)

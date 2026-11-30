@@ -1,0 +1,33 @@
+[project]
+name = "tv-exit-gateway"
+version = "0.1.0"
+description = "Route a TV through selected Tailscale exit nodes from Home Assistant"
+requires-python = ">=3.12"
+dependencies = ["aiohttp>=3.9,<4", "asyncssh>=2.14,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "mypy>=1.11"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tv_exit_gateway"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gatewayd", "custom_components"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["tv_exit_gateway/gatewayd"]
+
+[[tool.mypy.overrides]]
+module = ["asyncssh.*"]
+ignore_missing_imports = true
