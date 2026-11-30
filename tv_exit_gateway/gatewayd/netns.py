@@ -60,9 +60,18 @@ class Namespace:
         await self._run(*x("ip", "addr", "add", str(iface), "dev", MACVLAN))
         await self._run(*x("ip", "link", "set", MACVLAN, "up"))
         await self._run(*x("ip", "route", "add", "default", "via", lan_gateway))
-        await self._run(*x("sysctl", "-qw", "net.ipv4.ip_forward=1"))
-        # The tunnel only carries what we route deliberately; no IPv6 side door.
-        await self._run(*x("sysctl", "-qw", "net.ipv6.conf.all.disable_ipv6=1"), check=False)
+        # Docker mounts /proc/sys read-only. `ip netns exec` runs in a private mount
+        # namespace, so a fresh proc mount there is writable and affects only this
+        # namespace's sysctls. IPv6 is switched off so it cannot bypass the tunnel.
+        await self._run(
+            *x(
+                "sh",
+                "-c",
+                "mount -t proc proc /proc"
+                " && sysctl -qw net.ipv4.ip_forward=1"
+                " && { sysctl -qw net.ipv6.conf.all.disable_ipv6=1 || true; }",
+            )
+        )
         # LAN clients leave through the tunnel under the gateway's tailnet address.
         await self._run(
             *x("iptables", "-t", "nat", "-A", "POSTROUTING", "-o", TUN_NAME, "-j", "MASQUERADE")

@@ -1,5 +1,5 @@
 name: TV Exit Gateway
-version: "0.1.0"
+version: "0.1.1"
 slug: tv_exit_gateway
 description: >-
   Route a TV through selected Tailscale exit nodes via a dedicated LAN gateway,
