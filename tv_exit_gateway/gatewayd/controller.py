@@ -8,6 +8,7 @@ working, and the state says why.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import enum
 import logging
 import time
@@ -132,10 +133,8 @@ class Controller:
             except Exception as err:  # keep the loop alive whatever happens
                 _LOG.exception("Reconcile failed")
                 self._set(GatewayState.ERROR, f"{type(err).__name__}: {err}")
-            try:
+            with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), interval)
-            except TimeoutError:
-                pass
 
     def _set(self, state: GatewayState, message: str | None = None) -> None:
         if state != self.snapshot.state or message != self.snapshot.message:

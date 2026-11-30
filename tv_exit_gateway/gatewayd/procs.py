@@ -57,7 +57,9 @@ class ManagedProcess:
                 await self._task
 
 
-def dnsmasq_argv(exec_prefix: tuple[str, ...], listen_ip: str, upstreams: tuple[str, ...]) -> tuple[str, ...]:
+def dnsmasq_argv(
+    exec_prefix: tuple[str, ...], listen_ip: str, upstreams: tuple[str, ...]
+) -> tuple[str, ...]:
     return (
         *exec_prefix,
         "dnsmasq",

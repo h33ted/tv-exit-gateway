@@ -65,7 +65,7 @@ async def test_failover_when_current_goes_offline(store: StateStore) -> None:
 
 
 async def test_probe_failures_quarantine_then_failover(store: StateStore) -> None:
-    ctrl, ts, tv, prober, clock = make(store)
+    ctrl, _, tv, prober, clock = make(store)
     prober.failing = {"a"}
     await enable(ctrl, ["a", "b"])
     for _ in range(PROBE_FAILURES_BEFORE_QUARANTINE):

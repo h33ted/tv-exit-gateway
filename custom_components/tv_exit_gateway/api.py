@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 import aiohttp
@@ -36,7 +35,7 @@ class GatewayClient:
                 timeout=aiohttp.ClientTimeout(total=10),
             ) as resp:
                 data = await resp.json(content_type=None)
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
+        except (TimeoutError, aiohttp.ClientError, ValueError) as err:
             raise GatewayConnectionError(str(err) or type(err).__name__) from err
         if resp.status >= 400:
             message = data.get("error") if isinstance(data, dict) else None

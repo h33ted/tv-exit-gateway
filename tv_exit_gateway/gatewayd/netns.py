@@ -48,7 +48,9 @@ class Namespace:
     async def setup(self, parent: str, iface: ipaddress.IPv4Interface, lan_gateway: str) -> None:
         await self.teardown()
         x = self.exec_args
-        _LOG.info("Creating namespace %s with %s on %s via %s", self.name, iface, parent, lan_gateway)
+        _LOG.info(
+            "Creating namespace %s with %s on %s via %s", self.name, iface, parent, lan_gateway
+        )
         await self._run("ip", "netns", "add", self.name)
         await self._run(
             "ip", "link", "add", MACVLAN, "link", parent, "type", "macvlan", "mode", "bridge"
@@ -68,8 +70,21 @@ class Namespace:
         # Tunnel MTU is 1280; clamp MSS so streaming TCP sessions don't stall on PMTU.
         await self._run(
             *x(
-                "iptables", "-t", "mangle", "-A", "FORWARD", "-o", TUN_NAME, "-p", "tcp",
-                "--tcp-flags", "SYN,RST", "SYN", "-j", "TCPMSS", "--clamp-mss-to-pmtu",
+                "iptables",
+                "-t",
+                "mangle",
+                "-A",
+                "FORWARD",
+                "-o",
+                TUN_NAME,
+                "-p",
+                "tcp",
+                "--tcp-flags",
+                "SYN,RST",
+                "SYN",
+                "-j",
+                "TCPMSS",
+                "--clamp-mss-to-pmtu",
             )
         )
         # `ip netns exec` bind-mounts this over /etc/resolv.conf for processes in the

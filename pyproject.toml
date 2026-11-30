@@ -27,9 +27,12 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC", "SIM", "RUF"]
+# Runner/wait_ready take a timeout that bounds a subprocess, not the caller.
+ignore = ["ASYNC109"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["gatewayd", "custom_components"]
+known-third-party = ["homeassistant"]
 
 [tool.mypy]
 python_version = "3.12"

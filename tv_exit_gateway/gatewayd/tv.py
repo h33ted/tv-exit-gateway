@@ -150,7 +150,10 @@ class TvController:
         route = parse_result(str(res.stdout))
         if route.previous_gateway != target_gateway:
             _LOG.info(
-                "TV default route %s -> %s (%s)", route.previous_gateway, target_gateway, route.device
+                "TV default route %s -> %s (%s)",
+                route.previous_gateway,
+                target_gateway,
+                route.device,
             )
         return route
 

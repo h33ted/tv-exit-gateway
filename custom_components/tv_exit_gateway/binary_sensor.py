@@ -17,7 +17,9 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: GatewayConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities([TvRoutedSensor(coordinator, "tv_routed"), TvReachableSensor(coordinator, "tv_reachable")])
+    async_add_entities(
+        [TvRoutedSensor(coordinator, "tv_routed"), TvReachableSensor(coordinator, "tv_reachable")]
+    )
 
 
 class TvRoutedSensor(GatewayEntity, BinarySensorEntity):
