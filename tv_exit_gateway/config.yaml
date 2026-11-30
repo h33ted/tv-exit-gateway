@@ -10,7 +10,6 @@ arch:
   - aarch64
 init: false
 startup: services
-boot: auto
 host_network: true
 apparmor: false
 privileged:

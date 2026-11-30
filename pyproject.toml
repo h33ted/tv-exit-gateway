@@ -1,9 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "tv-exit-gateway"
 version = "0.1.0"
 description = "Route a TV through selected Tailscale exit nodes from Home Assistant"
 requires-python = ">=3.12"
 dependencies = ["aiohttp>=3.9,<4", "asyncssh>=2.14,<3"]
+
+# Not a distributable package: tests import the add-on code via pythonpath.
+[tool.setuptools]
+py-modules = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "mypy>=1.11"]
