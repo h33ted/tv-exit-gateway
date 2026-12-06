@@ -117,6 +117,15 @@ class Controller:
         self._quarantine.pop(mode, None)
         self._commit()
 
+    @property
+    def lock(self) -> asyncio.Lock:
+        """Held while reconciling; the updater takes it while tailscaled restarts."""
+        return self._lock
+
+    async def set_auto_update(self, enabled: bool) -> None:
+        self.desired.auto_update = enabled
+        self._commit()
+
     async def set_candidates(self, candidates: list[str]) -> None:
         unique = list(dict.fromkeys(c for c in candidates if c))
         self.desired.candidates = unique
@@ -282,6 +291,7 @@ class Controller:
             "message": snap.message,
             "enabled": self.desired.enabled,
             "mode": self.desired.mode,
+            "auto_update": self.desired.auto_update,
             "candidates": candidates,
             "active_node": snap.active_node.to_dict() if snap.active_node else None,
             "egress": snap.egress.to_dict() if snap.egress else None,

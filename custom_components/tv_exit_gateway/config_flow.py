@@ -139,6 +139,11 @@ class TvExitGatewayConfigFlow(ConfigFlow, domain=DOMAIN):
             if password and (error := await _install_key(self._api, password)):
                 errors["base"] = error
             else:
+                try:
+                    await self._api.set_candidates(self._nodes)
+                except GatewayError:
+                    errors["base"] = "cannot_connect"
+            if not errors:
                 return self.async_create_entry(
                     title="TV Exit Gateway",
                     data={CONF_HOST: self._host, CONF_PORT: self._port},
@@ -168,18 +173,24 @@ class TvExitGatewayOptionsFlow(OptionsFlow):
 
     async def async_step_nodes(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
-        current = list(self.config_entry.options.get(CONF_EXIT_NODES, []))
         if user_input is not None:
-            if not user_input[CONF_EXIT_NODES]:
+            nodes = list(user_input[CONF_EXIT_NODES])
+            if not nodes:
                 errors["base"] = "select_one"
             else:
-                return self.async_create_entry(
-                    data={CONF_EXIT_NODES: list(user_input[CONF_EXIT_NODES])}
-                )
+                try:
+                    await self._api.set_candidates(nodes)
+                except GatewayError:
+                    errors["base"] = "cannot_connect"
+                else:
+                    return self.async_create_entry(data={CONF_EXIT_NODES: nodes})
         try:
             choices = await _fetch_nodes(self._api)
+            # The add-on is the source of truth; the page may have changed it.
+            status = await self._api.status()
         except GatewayError:
             return self.async_abort(reason="cannot_connect")
+        current = [str(c["id"]) for c in status.get("candidates") or [] if c.get("id")]
         # Keep already-selected nodes visible even if they vanished from the tailnet.
         for node_id in current:
             choices.setdefault(node_id, f"{node_id} (not in tailnet)")

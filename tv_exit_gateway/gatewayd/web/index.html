@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Exit Gateway</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1c1f24; --muted: #646b76;
+    --line: #e2e5ea; --accent: #1f7ae0; --ok: #1e8e3e; --warn: #b26a00; --err: #c5221f;
+    --chip: #eef0f3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111316; --card: #1b1e23; --text: #e8eaed; --muted: #9aa1ab;
+      --line: #2c3038; --accent: #5aa2ff; --ok: #5bd08a; --warn: #f0b44c; --err: #ff7b72;
+      --chip: #262a31;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; display: grid; gap: 16px;
+         grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  header { max-width: 980px; margin: 0 auto 16px; display: flex; align-items: center;
+           gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; font-weight: 600; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+       margin: 0 0 12px; font-weight: 600; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+            padding: 18px 20px; }
+  section.wide { grid-column: 1 / -1; }
+  .pill { padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+          background: var(--chip); color: var(--muted); }
+  .pill.active { color: var(--ok); } .pill.degraded, .pill.needs_login { color: var(--warn); }
+  .pill.error { color: var(--err); }
+  .msg { color: var(--muted); font-size: 14px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .row { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+  button, select, input[type=password] {
+    font: inherit; color: var(--text); background: var(--chip); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 12px;
+  }
+  button { cursor: pointer; font-weight: 500; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  .switch { position: relative; width: 44px; height: 24px; flex: 0 0 auto; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: var(--line); border-radius: 999px;
+            transition: .15s; cursor: pointer; }
+  .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px;
+                    top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+  ul.nodes { list-style: none; margin: 0; padding: 0; }
+  ul.nodes li { display: flex; align-items: center; gap: 10px; padding: 7px 0;
+                border-bottom: 1px solid var(--line); }
+  ul.nodes li:last-child { border-bottom: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+  .dot.on { background: var(--ok); }
+  .grow { flex: 1 1 auto; } .small { font-size: 13px; color: var(--muted); }
+  .order button { padding: 2px 8px; }
+  code.key { display: block; padding: 10px; border-radius: 8px; background: var(--chip);
+             font-size: 12px; overflow-wrap: anywhere; user-select: all; }
+  .note { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+           background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px;
+           font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>TV Exit Gateway</h1>
+  <span class="pill" id="state">loading</span>
+  <span class="msg" id="message"></span>
+</header>
+
+<main>
+  <section>
+    <h2>Routing</h2>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="enabled"><span class="slider"></span></label>
+      <span>Route the TV through an exit node</span>
+    </div>
+    <div class="row">
+      <span>Exit node</span>
+      <select id="mode"></select>
+    </div>
+    <dl>
+      <dt>Active node</dt><dd id="active">–</dd>
+      <dt>Public IP</dt><dd id="egress">–</dd>
+      <dt>TV</dt><dd id="tv">–</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Tailscale</h2>
+    <dl>
+      <dt>Status</dt><dd id="backend">–</dd>
+      <dt>Gateway IP</dt><dd id="tsip">–</dd>
+      <dt>Version</dt><dd id="version">–</dd>
+      <dt>Latest</dt><dd id="latest">–</dd>
+    </dl>
+    <div class="row" id="loginrow" hidden>
+      <a id="login" target="_blank" rel="noopener">Log the gateway into your tailnet</a>
+    </div>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="autoupdate"><span class="slider"></span></label>
+      <span>Update automatically (checked daily)</span>
+    </div>
+    <div class="row">
+      <button id="check">Check now</button>
+      <button class="primary" id="update" disabled>Update</button>
+    </div>
+    <p class="note" id="updnote"></p>
+  </section>
+
+  <section class="wide">
+    <h2>Exit nodes</h2>
+    <p class="note" style="margin-top:0">Tick the nodes the TV may use. In Auto mode they are
+      tried top to bottom and the gateway fails over between them.</p>
+    <ul class="nodes" id="nodes"></ul>
+    <div class="row"><button class="primary" id="savenodes" disabled>Save selection</button></div>
+  </section>
+
+  <section>
+    <h2>TV access</h2>
+    <p class="note" style="margin-top:0">The gateway controls the TV over SSH with this key:</p>
+    <code class="key" id="pubkey">–</code>
+    <div class="row">
+      <input type="password" id="password" placeholder="TV root password" autocomplete="off">
+      <button id="installkey">Install key</button>
+    </div>
+    <p class="note">The password is used once to add the key and is not stored.</p>
+  </section>
+
+  <section>
+    <h2>Add-on settings</h2>
+    <dl id="settings"></dl>
+    <p class="note">Change these on the add-on's Configuration tab, then restart the add-on.</p>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+// Relative URLs on purpose: the page lives under the Ingress path prefix.
+const $ = (id) => document.getElementById(id);
+let status = null, allNodes = [], selection = [], selectionDirty = false;
+
+async function call(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+async function act(fn, ok) {
+  try { await fn(); if (ok) toast(ok); } catch (e) { toast(e.message); }
+  await refresh();
+}
+
+const fmtTime = (s) => s ? new Date(s * 1000).toLocaleString() : "never";
+
+function render() {
+  const s = status;
+  $("state").textContent = s.state.replace("_", " ");
+  $("state").className = `pill ${s.state}`;
+  $("message").textContent = s.message || "";
+  $("enabled").checked = s.enabled;
+
+  const mode = $("mode");
+  const opts = [["auto", "Auto"], ...s.candidates.map((c) => [c.id, c.name])];
+  if (mode.dataset.sig !== JSON.stringify(opts)) {
+    mode.innerHTML = "";
+    for (const [v, l] of opts) mode.add(new Option(l, v));
+    mode.dataset.sig = JSON.stringify(opts);
+  }
+  mode.value = s.mode;
+
+  $("active").textContent = s.active_node ? `${s.active_node.name} (${s.active_node.ip})` : "–";
+  $("egress").textContent = s.egress ? `${s.egress.ip}${s.egress.country ? " · " + s.egress.country : ""}` : "–";
+  const tv = s.tv;
+  $("tv").textContent = tv.reachable === null ? "not contacted yet"
+    : !tv.reachable ? (tv.auth_failed ? "rejects the gateway's key" : `unreachable: ${tv.error || ""}`)
+    : tv.routed ? "routed via gateway" : "on its normal route";
+
+  const ts = s.tailscale;
+  $("backend").textContent = ts.backend_state || "–";
+  $("tsip").textContent = ts.self_ip || "–";
+  $("version").textContent = ts.version || "–";
+  $("latest").textContent = ts.latest_version ? `${ts.latest_version} (checked ${fmtTime(ts.update_checked_at)})` : "not checked yet";
+  $("loginrow").hidden = !ts.auth_url;
+  if (ts.auth_url) $("login").href = ts.auth_url;
+  $("autoupdate").checked = s.auto_update;
+  $("update").disabled = !ts.update_available || ts.update_in_progress;
+  $("update").textContent = ts.update_in_progress ? "Updating…" : "Update";
+  $("updnote").textContent = ts.update_error ? `Last problem: ${ts.update_error}` : "";
+
+  if (!selectionDirty) selection = s.candidates.map((c) => c.id);
+  renderNodes();
+}
+
+function renderNodes() {
+  const byId = new Map(allNodes.map((n) => [n.id, n]));
+  for (const c of status.candidates) if (!byId.has(c.id)) byId.set(c.id, c);
+  const ordered = [...selection.map((id) => byId.get(id)).filter(Boolean),
+                   ...[...byId.values()].filter((n) => !selection.includes(n.id))];
+  const ul = $("nodes");
+  ul.innerHTML = "";
+  if (!ordered.length) {
+    ul.innerHTML = '<li class="small">No exit nodes visible yet. Is the gateway logged in?</li>';
+  }
+  for (const n of ordered) {
+    const li = document.createElement("li");
+    const picked = selection.includes(n.id);
+    const idx = selection.indexOf(n.id);
+    li.innerHTML = `
+      <input type="checkbox" ${picked ? "checked" : ""}>
+      <span class="dot ${n.online ? "on" : ""}"></span>
+      <span class="grow">${escapeHtml(n.name)} <span class="small">${escapeHtml(n.ip || "")}${n.online ? "" : " · offline"}</span></span>
+      <span class="order" ${picked ? "" : "hidden"}>
+        <button data-d="-1" ${idx <= 0 ? "disabled" : ""}>▲</button>
+        <button data-d="1" ${idx === selection.length - 1 ? "disabled" : ""}>▼</button>
+      </span>`;
+    li.querySelector("input").onchange = (e) => {
+      selection = e.target.checked ? [...selection, n.id] : selection.filter((x) => x !== n.id);
+      markDirty();
+    };
+    li.querySelectorAll(".order button").forEach((b) => b.onclick = () => {
+      const i = selection.indexOf(n.id), j = i + Number(b.dataset.d);
+      [selection[i], selection[j]] = [selection[j], selection[i]];
+      markDirty();
+    });
+    ul.appendChild(li);
+  }
+}
+
+function markDirty() {
+  selectionDirty = true;
+  $("savenodes").disabled = selection.length === 0;
+  renderNodes();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+async function refresh() {
+  try {
+    [status, { exit_nodes: allNodes }] = await Promise.all([call("GET", "api/status"), call("GET", "api/exit-nodes")]);
+    render();
+  } catch (e) {
+    $("state").textContent = "unreachable";
+    $("state").className = "pill error";
+    $("message").textContent = e.message;
+  }
+}
+
+$("enabled").onchange = (e) => act(() => call("POST", e.target.checked ? "api/enable" : "api/disable"));
+$("mode").onchange = (e) => act(() => call("PUT", "api/selection", { mode: e.target.value }), "Exit node changed");
+$("autoupdate").onchange = (e) => act(() => call("PUT", "api/tailscale/auto-update", { enabled: e.target.checked }));
+$("check").onclick = () => act(() => call("POST", "api/tailscale/check"), "Checked");
+$("update").onclick = () => act(() => call("POST", "api/tailscale/update"), "Update started; Tailscale restarts briefly");
+$("savenodes").onclick = () => act(async () => {
+  await call("PUT", "api/candidates", { candidates: selection });
+  selectionDirty = false;
+  $("savenodes").disabled = true;
+}, "Exit nodes saved");
+$("installkey").onclick = () => act(async () => {
+  const pw = $("password").value;
+  if (!pw) throw new Error("Enter the TV's root password first");
+  try { await call("POST", "api/tv/install-key", { password: pw }); }
+  finally { $("password").value = ""; }
+}, "Key installed on the TV");
+
+(async () => {
+  try {
+    $("pubkey").textContent = (await call("GET", "api/ssh-public-key")).public_key;
+    const s = await call("GET", "api/settings");
+    const labels = { gateway_ip: "Gateway IP", router: "Router", parent_interface: "Interface",
+      tv_host: "TV", tv_ssh_user: "TV SSH user", tailscale_hostname: "Tailnet name",
+      dns_upstreams: "DNS upstreams", reconcile_interval: "Check every (s)", probe_interval: "IP probe every (s)" };
+    $("settings").innerHTML = Object.entries(labels).map(([k, l]) =>
+      `<dt>${l}</dt><dd>${escapeHtml(Array.isArray(s[k]) ? s[k].join(", ") : s[k])}</dd>`).join("");
+  } catch (e) { toast(e.message); }
+  await refresh();
+  setInterval(refresh, 5000);
+})();
+</script>
+</body>
+</html>

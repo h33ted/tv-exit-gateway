@@ -40,7 +40,22 @@ never move its traffic. This project moves the Tailscale part off the TV.
 | `sensor.…_gateway_state` | starting / disabled / active / degraded / needs_login / error, with `message` and `auth_url` attributes |
 | `sensor.…_active_exit_node` | Node currently in use |
 | `sensor.…_public_ip`, `sensor.…_public_ip_country` | What the internet sees |
-| `binary_sensor.…_tv_routed_via_gateway`, `…_tv_reachable` | TV side status |
+| `binary_sensor.…_tv_routed_via_gateway`, `…_tv_reachable`, `…_tv_access_problem` | TV side status |
+| `update.…_tailscale` | Gateway's Tailscale version; *Install* updates it |
+| `switch.…_tailscale_auto_update` | Let the add-on install new Tailscale releases itself |
+
+The add-on also has a **page in the sidebar** (Ingress) with the same controls
+plus exit-node ordering, the Tailscale login link, the TV key install and the
+add-on's settings. The add-on stores the exit-node selection; the page and the
+integration both edit it.
+
+### Tailscale updates
+
+The image ships one Tailscale release as a seed. Once a day the add-on checks
+`pkgs.tailscale.com/stable`, downloads newer tarballs into `/data`, verifies
+them against the published SHA-256, restarts `tailscaled` on the new binaries
+and rolls back automatically if it does not come up. On start the newer of the
+seed and the downloaded copy is used, so rebuilding the add-on never downgrades.
 
 ## Install
 

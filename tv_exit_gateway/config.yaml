@@ -1,5 +1,5 @@
 name: TV Exit Gateway
-version: "0.2.1"
+version: "0.3.0"
 slug: tv_exit_gateway
 description: >-
   Route a TV through selected Tailscale exit nodes via a dedicated LAN gateway,
@@ -11,6 +11,9 @@ arch:
 init: false
 startup: services
 host_network: true
+ingress: true
+panel_icon: mdi:television-shimmer
+panel_title: TV Gateway
 privileged:
   - NET_ADMIN
   - SYS_ADMIN

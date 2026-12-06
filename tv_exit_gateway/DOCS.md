@@ -28,6 +28,20 @@
 2. Open the **login URL** from the log to add the gateway to your tailnet.
 3. Add the integration and choose exit nodes.
 
+## Sidebar page
+
+Open **TV Gateway** in the sidebar (or *Open web UI* on the add-on page) for
+live status, routing, exit-node selection and order, Tailscale login and
+updates, and the TV key install. Only Home Assistant's Ingress proxy can reach
+it; Home Assistant handles the login.
+
+## Tailscale updates
+
+Tailscale updates itself daily when *Update automatically* is on (default).
+Downloads are verified against the SHA-256 published next to each tarball on
+pkgs.tailscale.com, and a release whose `tailscaled` fails to start is rolled
+back. During a switch the tunnel drops for a few seconds.
+
 ## Stopping
 
 On stop the add-on points the TV back at `lan_gateway` and removes its DNS

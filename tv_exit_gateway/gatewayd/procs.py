@@ -41,6 +41,14 @@ class ManagedProcess:
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 30.0)
 
+    def set_argv(self, argv: tuple[str, ...]) -> None:
+        """Takes effect at the next (re)start."""
+        self._argv = argv
+
+    async def restart(self) -> None:
+        await self.stop()
+        self.start()
+
     async def stop(self, grace: float = 10) -> None:
         self._stopping = True
         proc = self._proc

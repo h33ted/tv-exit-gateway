@@ -71,3 +71,9 @@ class GatewayClient:
 
     async def install_tv_key(self, password: str) -> None:
         await self._request("POST", "/tv/install-key", {"password": password})
+
+    async def update_tailscale(self) -> None:
+        await self._request("POST", "/tailscale/update")
+
+    async def set_auto_update(self, enabled: bool) -> None:
+        await self._request("PUT", "/tailscale/auto-update", {"enabled": enabled})

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Status and configuration page in the Home Assistant sidebar (Ingress):
+  routing, exit-node selection and order, Tailscale login, updates, TV access,
+  read-only add-on settings. Security rating 4 -> 6.
+- Tailscale now updates itself: a daily check against pkgs.tailscale.com,
+  SHA-256 verified downloads kept in /data, restart with automatic rollback.
+  Toggle on the page or with the new Home Assistant switch; manual update via
+  the page or the new update entity. The image's bundled release is only the seed.
+- The add-on is the single source of truth for the exit-node selection.
+
 ## 0.2.1
 
 - Ship a custom AppArmor profile instead of disabling AppArmor

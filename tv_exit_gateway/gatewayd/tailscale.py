@@ -93,8 +93,11 @@ class Tailscale:
         state_dir: Path,
         hostname: str,
         auth_key: str | None,
+        bin_dir: Path = Path("/usr/local/bin"),
     ) -> None:
         self._run = runner.run
+        # Swapped by the updater; every CLI call and daemon start uses it.
+        self.bin_dir = bin_dir
         self._ns = ns
         self._state_dir = state_dir
         self.socket = str(state_dir / "tailscaled.sock")
@@ -103,14 +106,18 @@ class Tailscale:
 
     def daemon_argv(self) -> tuple[str, ...]:
         return self._ns.exec_args(
-            "tailscaled",
+            str(self.bin_dir / "tailscaled"),
             f"--statedir={self._state_dir}",
             f"--socket={self.socket}",
             f"--tun={TUN_NAME}",
         )
 
     def _cli(self, *args: str) -> tuple[str, ...]:
-        return ("tailscale", f"--socket={self.socket}", *args)
+        return (str(self.bin_dir / "tailscale"), f"--socket={self.socket}", *args)
+
+    async def binary_version(self, bin_dir: Path) -> str:
+        res = await self._run(str(bin_dir / "tailscale"), "version", timeout=15)
+        return res.stdout
 
     async def status(self) -> Status:
         res = await self._run(*self._cli("status", "--json"), check=False, timeout=15)

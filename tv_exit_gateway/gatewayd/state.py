@@ -18,6 +18,7 @@ class DesiredState:
     enabled: bool = False
     mode: str = AUTO
     candidates: list[str] = field(default_factory=list)
+    auto_update: bool = True
 
 
 class StateStore:
@@ -31,6 +32,7 @@ class StateStore:
                 enabled=bool(raw.get("enabled", False)),
                 mode=str(raw.get("mode") or AUTO),
                 candidates=[str(c) for c in raw.get("candidates") or []],
+                auto_update=bool(raw.get("auto_update", True)),
             )
         except FileNotFoundError:
             return DesiredState()

@@ -22,6 +22,10 @@ from .runner import SubprocessRunner
 from .state import StateStore
 from .tailscale import Tailscale
 from .tv import TvController, ensure_keypair
+from .updater import AiohttpHttp, Updater
+
+INGRESS_PORT = 8099  # Supervisor default ingress_port (not set in config.yaml)
+UPDATE_INTERVAL = 24 * 3600
 
 _LOG = logging.getLogger("gatewayd")
 
@@ -59,9 +63,7 @@ async def main() -> int:
     )
     (cfg.data_dir / "tailscale").mkdir(parents=True, exist_ok=True)
     dns = ManagedProcess("dnsmasq", dnsmasq_argv(ns.exec_args(), cfg.gateway_ip, cfg.dns_upstreams))
-    daemon = ManagedProcess("tailscaled", ts.daemon_argv())
-    dns.start()
-    daemon.start()
+    daemon = ManagedProcess("tailscaled", ())
 
     tv = TvController(cfg.tv_host, cfg.tv_ssh_port, cfg.tv_ssh_user, cfg.data_dir / "ssh")
     controller = Controller(
@@ -74,10 +76,43 @@ async def main() -> int:
         probe_interval=cfg.probe_interval,
     )
 
-    web_runner = web.AppRunner(create_app(controller, public_key))
-    await web_runner.setup()
-    await web.TCPSite(web_runner, cfg.api_bind, cfg.api_port).start()
-    _LOG.info("API listening on %s:%s", cfg.api_bind, cfg.api_port)
+    # Pick the newest tailscale (bundled or previously downloaded) before starting it.
+    updater = Updater(
+        ts,
+        daemon,
+        controller.lock,
+        AiohttpHttp(),
+        store=cfg.data_dir / "tailscale-bin",
+        bundled=ts.bin_dir,
+    )
+    await updater.prepare()
+    daemon.set_argv(ts.daemon_argv())
+    dns.start()
+    daemon.start()
+
+    settings = {
+        "gateway_ip": str(cfg.gateway_iface),
+        "router": router,
+        "parent_interface": parent,
+        "tv_host": cfg.tv_host,
+        "tv_ssh_user": cfg.tv_ssh_user,
+        "tailscale_hostname": cfg.tailscale_hostname,
+        "dns_upstreams": list(cfg.dns_upstreams),
+        "reconcile_interval": cfg.reconcile_interval,
+        "probe_interval": cfg.probe_interval,
+    }
+    runners = []
+    for host, port, ingress in (
+        (cfg.api_bind, cfg.api_port, False),
+        ("0.0.0.0", INGRESS_PORT, True),
+    ):
+        web_runner = web.AppRunner(
+            create_app(controller, updater, public_key, settings, ingress=ingress)
+        )
+        await web_runner.setup()
+        await web.TCPSite(web_runner, host, port).start()
+        runners.append(web_runner)
+    _LOG.info("API on %s:%s, Ingress page on port %s", cfg.api_bind, cfg.api_port, INGRESS_PORT)
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -87,17 +122,25 @@ async def main() -> int:
     try:
         await ts.wait_ready()
         await ts.up()
-        loop_task = asyncio.create_task(controller.run(cfg.reconcile_interval))
+        tasks = [
+            asyncio.create_task(controller.run(cfg.reconcile_interval)),
+            asyncio.create_task(
+                updater.run(lambda: controller.desired.auto_update, UPDATE_INTERVAL)
+            ),
+        ]
         await stop.wait()
-        loop_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await loop_task
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
     finally:
         _LOG.info("Stopping: restoring the TV's normal route")
         with contextlib.suppress(Exception):
             await asyncio.wait_for(controller.shutdown(), 15)
         await tv.close()
-        await web_runner.cleanup()
+        for web_runner in runners:
+            await web_runner.cleanup()
         await daemon.stop()
         await dns.stop()
         await ns.teardown()

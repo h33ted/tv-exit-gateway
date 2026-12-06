@@ -71,10 +71,17 @@
   },
   "entity": {
     "switch": {
-      "route_tv": { "name": "Route TV via exit node" }
+      "route_tv": {
+        "name": "Route TV via exit node"
+      },
+      "auto_update": {
+        "name": "Tailscale auto-update"
+      }
     },
     "select": {
-      "exit_node": { "name": "Exit node" }
+      "exit_node": {
+        "name": "Exit node"
+      }
     },
     "sensor": {
       "state": {
@@ -88,15 +95,34 @@
           "error": "Error"
         }
       },
-      "active_exit_node": { "name": "Active exit node" },
-      "public_ip": { "name": "Public IP" },
-      "public_country": { "name": "Public IP country" },
-      "tv_error": { "name": "TV error" }
+      "active_exit_node": {
+        "name": "Active exit node"
+      },
+      "public_ip": {
+        "name": "Public IP"
+      },
+      "public_country": {
+        "name": "Public IP country"
+      },
+      "tv_error": {
+        "name": "TV error"
+      }
     },
     "binary_sensor": {
-      "tv_routed": { "name": "TV routed via gateway" },
-      "tv_reachable": { "name": "TV reachable" },
-      "tv_auth_failed": { "name": "TV access problem" }
+      "tv_routed": {
+        "name": "TV routed via gateway"
+      },
+      "tv_reachable": {
+        "name": "TV reachable"
+      },
+      "tv_auth_failed": {
+        "name": "TV access problem"
+      }
+    },
+    "update": {
+      "tailscale": {
+        "name": "Tailscale"
+      }
     }
   }
 }
